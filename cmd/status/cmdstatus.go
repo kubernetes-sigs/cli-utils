@@ -5,6 +5,7 @@ package status
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -311,7 +312,18 @@ func (r *Runner) runE(cmd *cobra.Command, args []string) error {
 		PollInterval: r.period,
 	})
 
-	return printer.Print(eventChannel, printData.Identifiers, cancelFunc)
+	if err := printer.Print(eventChannel, printData.Identifiers, cancelFunc); err != nil {
+		return err
+	}
+
+	// The context is cancelled both when the resources reach the desired
+	// status and when the timeout expires. Only the latter is an error,
+	// unless the user asked to poll forever.
+	if r.pollUntil != Forever && errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return fmt.Errorf("timed out after %s waiting for all resources to reach the %q status",
+			r.timeout, r.pollUntil)
+	}
+	return nil
 }
 
 // desiredStatusNotifierFunc returns an Observer function for the
