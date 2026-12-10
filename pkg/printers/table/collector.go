@@ -107,10 +107,18 @@ func (r *resourceInfo) Identifier() object.ObjMetadata {
 	return r.identifier
 }
 
-// ResourceStatus returns the latest seen status for the
-// resource.
+// ResourceStatus returns the observed status with the operation error for display.
 func (r *resourceInfo) ResourceStatus() *pe.ResourceStatus {
-	return r.resourceStatus
+	if r.Error == nil {
+		return r.resourceStatus
+	}
+
+	display := pe.ResourceStatus{Identifier: r.identifier}
+	if r.resourceStatus != nil {
+		display = *r.resourceStatus
+	}
+	display.Error = r.Error
+	return &display
 }
 
 // SubResources returns a slice of Resource which contains
