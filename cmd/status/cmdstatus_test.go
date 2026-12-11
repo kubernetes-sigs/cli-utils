@@ -205,6 +205,50 @@ inventory-name/statefulset.apps/default/bar is NotFound: notFound
 inventory-name/deployment.apps/default/foo is NotFound: notFound
 `,
 		},
+		"timeout before all current": {
+			pollUntil: "current",
+			printer:   "events",
+			timeout:   time.Second,
+			input:     inventoryTemplate,
+			inventory: object.ObjMetadataSet{
+				depObject,
+				stsObject,
+			},
+			events: []pollevent.Event{
+				{
+					Type: pollevent.ResourceUpdateEvent,
+					Resource: &pollevent.ResourceStatus{
+						Identifier: stsObject,
+						Status:     status.CurrentStatus,
+						Message:    "current",
+					},
+				},
+				{
+					Type: pollevent.ResourceUpdateEvent,
+					Resource: &pollevent.ResourceStatus{
+						Identifier: depObject,
+						Status:     status.InProgressStatus,
+						Message:    "inProgress",
+					},
+				},
+			},
+			expectedErrMsg: `timed out after 1s waiting for all resources to reach the "current" status`,
+			expectedOutput: `
+inventory-name/statefulset.apps/default/bar is Current: current
+inventory-name/deployment.apps/default/foo is InProgress: inProgress
+`,
+		},
+		"timeout before all known": {
+			pollUntil: "known",
+			printer:   "events",
+			timeout:   time.Second,
+			input:     inventoryTemplate,
+			inventory: object.ObjMetadataSet{
+				depObject,
+				stsObject,
+			},
+			expectedErrMsg: `timed out after 1s waiting for all resources to reach the "known" status`,
+		},
 		"forever with timeout": {
 			pollUntil: "forever",
 			printer:   "events",
@@ -522,6 +566,7 @@ inventory-name/deployment.apps/default/foo is InProgress: inProgress
 			var buf bytes.Buffer
 			cmd.SetOut(&buf)
 			cmd.SetArgs([]string{})
+			cmd.SilenceUsage = true
 
 			err := cmd.Execute()
 
@@ -530,6 +575,7 @@ inventory-name/deployment.apps/default/foo is InProgress: inProgress
 					t.FailNow()
 				}
 				assert.Contains(t, err.Error(), tc.expectedErrMsg)
+				assert.Equal(t, strings.TrimSpace(tc.expectedOutput), strings.TrimSpace(buf.String()))
 				return
 			}
 
