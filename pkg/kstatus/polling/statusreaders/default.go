@@ -10,7 +10,7 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
-	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/engine"
+	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/engine/engineapi"
 	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/event"
 	"sigs.k8s.io/cli-utils/pkg/kstatus/status"
 	"sigs.k8s.io/cli-utils/pkg/object"
@@ -19,13 +19,13 @@ import (
 // NewDefaultStatusReader returns a DelegatingStatusReader that wraps a list of
 // statusreaders to cover all built-in Kubernetes resources and other CRDs that
 // follow known status conventions.
-func NewDefaultStatusReader(mapper meta.RESTMapper) engine.StatusReader {
+func NewDefaultStatusReader(mapper meta.RESTMapper) engineapi.StatusReader {
 	return NewStatusReader(mapper)
 }
 
 // NewStatusReader returns a DelegatingStatusReader that includes the statusreaders
 // for the build-in Kubernetes resources and also any provided custom status readers.
-func NewStatusReader(mapper meta.RESTMapper, statusReaders ...engine.StatusReader) engine.StatusReader {
+func NewStatusReader(mapper meta.RESTMapper, statusReaders ...engineapi.StatusReader) engineapi.StatusReader {
 	defaultStatusReader := NewGenericStatusReader(mapper, status.Compute)
 
 	replicaSetStatusReader := NewReplicaSetStatusReader(mapper, defaultStatusReader)
@@ -45,7 +45,7 @@ func NewStatusReader(mapper meta.RESTMapper, statusReaders ...engine.StatusReade
 }
 
 type DelegatingStatusReader struct {
-	StatusReaders []engine.StatusReader
+	StatusReaders []engineapi.StatusReader
 }
 
 func (dsr *DelegatingStatusReader) Supports(gk schema.GroupKind) bool {
@@ -59,7 +59,7 @@ func (dsr *DelegatingStatusReader) Supports(gk schema.GroupKind) bool {
 
 func (dsr *DelegatingStatusReader) ReadStatus(
 	ctx context.Context,
-	reader engine.ClusterReader,
+	reader engineapi.ClusterReader,
 	id object.ObjMetadata,
 ) (*event.ResourceStatus, error) {
 	gk := id.GroupKind
@@ -73,7 +73,7 @@ func (dsr *DelegatingStatusReader) ReadStatus(
 
 func (dsr *DelegatingStatusReader) ReadStatusForObject(
 	ctx context.Context,
-	reader engine.ClusterReader,
+	reader engineapi.ClusterReader,
 	obj *unstructured.Unstructured,
 ) (*event.ResourceStatus, error) {
 	gk := obj.GroupVersionKind().GroupKind()

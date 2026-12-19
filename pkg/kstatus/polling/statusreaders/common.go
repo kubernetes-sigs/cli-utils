@@ -17,14 +17,14 @@ import (
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
-	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/engine"
+	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/engine/engineapi"
 	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/event"
 	"sigs.k8s.io/cli-utils/pkg/kstatus/status"
 	"sigs.k8s.io/cli-utils/pkg/object"
 )
 
 // baseStatusReader is the implementation of the StatusReader interface defined
-// in the engine package. It contains the basic logic needed for every resource.
+// in the engineapi package. It contains the basic logic needed for every resource.
 // In order to handle resource specific logic, it must include an implementation
 // of the resourceTypeStatusReader interface.
 // In practice we will create many instances of baseStatusReader, each with a different
@@ -46,7 +46,7 @@ type baseStatusReader struct {
 // for each resource type.
 type resourceTypeStatusReader interface {
 	Supports(gk schema.GroupKind) bool
-	ReadStatusForObject(ctx context.Context, reader engine.ClusterReader, object *unstructured.Unstructured) (*event.ResourceStatus, error)
+	ReadStatusForObject(ctx context.Context, reader engineapi.ClusterReader, object *unstructured.Unstructured) (*event.ResourceStatus, error)
 }
 
 func (b *baseStatusReader) Supports(gk schema.GroupKind) bool {
@@ -55,7 +55,7 @@ func (b *baseStatusReader) Supports(gk schema.GroupKind) bool {
 
 // ReadStatus reads the object identified by the passed-in identifier and computes it's status. It reads
 // the resource here, but computing status is delegated to the ReadStatusForObject function.
-func (b *baseStatusReader) ReadStatus(ctx context.Context, reader engine.ClusterReader, identifier object.ObjMetadata) (*event.ResourceStatus, error) {
+func (b *baseStatusReader) ReadStatus(ctx context.Context, reader engineapi.ClusterReader, identifier object.ObjMetadata) (*event.ResourceStatus, error) {
 	object, err := b.lookupResource(ctx, reader, identifier)
 	if err != nil {
 		return errIdentifierToResourceStatus(err, identifier)
@@ -65,7 +65,7 @@ func (b *baseStatusReader) ReadStatus(ctx context.Context, reader engine.Cluster
 
 // ReadStatusForObject computes the status for the passed-in object. Since this is specific for each
 // resource type, the actual work is delegated to the implementation of the resourceTypeStatusReader interface.
-func (b *baseStatusReader) ReadStatusForObject(ctx context.Context, reader engine.ClusterReader, object *unstructured.Unstructured) (*event.ResourceStatus, error) {
+func (b *baseStatusReader) ReadStatusForObject(ctx context.Context, reader engineapi.ClusterReader, object *unstructured.Unstructured) (*event.ResourceStatus, error) {
 	return b.resourceStatusReader.ReadStatusForObject(ctx, reader, object)
 }
 
@@ -73,7 +73,7 @@ func (b *baseStatusReader) ReadStatusForObject(ctx context.Context, reader engin
 // the version of the GroupKind given in the identifier.
 // If the resource is found, it is returned. If it is not found or something
 // went wrong, the function will return an error.
-func (b *baseStatusReader) lookupResource(ctx context.Context, reader engine.ClusterReader, identifier object.ObjMetadata) (*unstructured.Unstructured, error) {
+func (b *baseStatusReader) lookupResource(ctx context.Context, reader engineapi.ClusterReader, identifier object.ObjMetadata) (*unstructured.Unstructured, error) {
 	GVK, err := gvk(identifier.GroupKind, b.mapper)
 	if err != nil {
 		return nil, err
@@ -95,13 +95,13 @@ func (b *baseStatusReader) lookupResource(ctx context.Context, reader engine.Clu
 // statusForGenResourcesFunc defines the function type used by the statusForGeneratedResource function.
 // TODO: Find a better solution for this. Maybe put the logic for looking up generated resources
 // into a separate type.
-type statusForGenResourcesFunc func(ctx context.Context, mapper meta.RESTMapper, reader engine.ClusterReader, statusReader resourceTypeStatusReader,
+type statusForGenResourcesFunc func(ctx context.Context, mapper meta.RESTMapper, reader engineapi.ClusterReader, statusReader resourceTypeStatusReader,
 	object *unstructured.Unstructured, gk schema.GroupKind, selectorPath ...string) (event.ResourceStatuses, error)
 
 // statusForGeneratedResources provides a way to fetch the statuses for all resources of a given GroupKind
 // that match the selector in the provided resource. Typically, this is used to fetch the status of generated
 // resources.
-func statusForGeneratedResources(ctx context.Context, mapper meta.RESTMapper, reader engine.ClusterReader, statusReader resourceTypeStatusReader,
+func statusForGeneratedResources(ctx context.Context, mapper meta.RESTMapper, reader engineapi.ClusterReader, statusReader resourceTypeStatusReader,
 	object *unstructured.Unstructured, gk schema.GroupKind, selectorPath ...string) (event.ResourceStatuses, error) {
 	selector, err := toSelector(object, selectorPath...)
 	if err != nil {

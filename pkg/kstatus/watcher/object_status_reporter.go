@@ -19,7 +19,7 @@ import (
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/klog/v2"
 	"k8s.io/utils/clock"
-	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/engine"
+	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/engine/engineapi"
 	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/event"
 	"sigs.k8s.io/cli-utils/pkg/kstatus/status"
 	"sigs.k8s.io/cli-utils/pkg/object"
@@ -75,15 +75,15 @@ type ObjectStatusReporter struct {
 	Mapper meta.RESTMapper
 
 	// StatusReader specifies a custom implementation of the
-	// engine.StatusReader interface that will be used to compute reconcile
+	// engineapi.StatusReader interface that will be used to compute reconcile
 	// status for resource objects.
-	StatusReader engine.StatusReader
+	StatusReader engineapi.StatusReader
 
 	// ClusterReader is used to look up generated objects on-demand.
 	// Generated objects (ex: Deployment > ReplicaSet > Pod) are sometimes
 	// required for computing parent object status, to compensate for
 	// controllers that aren't following status conventions.
-	ClusterReader engine.ClusterReader
+	ClusterReader engineapi.ClusterReader
 
 	// GroupKinds is the list of GroupKinds to watch.
 	Targets []GroupKindNamespace

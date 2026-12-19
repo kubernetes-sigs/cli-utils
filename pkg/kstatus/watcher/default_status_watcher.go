@@ -13,8 +13,8 @@ import (
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/klog/v2"
-	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/clusterreader"
-	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/engine"
+	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/clusterreader/dynamicreader"
+	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/engine/engineapi"
 	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/event"
 	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/statusreaders"
 	"sigs.k8s.io/cli-utils/pkg/object"
@@ -35,15 +35,15 @@ type DefaultStatusWatcher struct {
 	ResyncPeriod time.Duration
 
 	// StatusReader specifies a custom implementation of the
-	// engine.StatusReader interface that will be used to compute reconcile
+	// engineapi.StatusReader interface that will be used to compute reconcile
 	// status for resource objects.
-	StatusReader engine.StatusReader
+	StatusReader engineapi.StatusReader
 
 	// ClusterReader is used to look up generated objects on-demand.
 	// Generated objects (ex: Deployment > ReplicaSet > Pod) are sometimes
 	// required for computing parent object status, to compensate for
 	// controllers that aren't following status conventions.
-	ClusterReader engine.ClusterReader
+	ClusterReader engineapi.ClusterReader
 
 	// Indexers control how the watch cache is indexed, allowing namespace
 	// filtering and field selectors. If you watch at namespace scope, you must
@@ -66,7 +66,7 @@ func NewDefaultStatusWatcher(dynamicClient dynamic.Interface, mapper meta.RESTMa
 		Mapper:        mapper,
 		ResyncPeriod:  1 * time.Hour,
 		StatusReader:  statusreaders.NewDefaultStatusReader(mapper),
-		ClusterReader: &clusterreader.DynamicClusterReader{
+		ClusterReader: &dynamicreader.DynamicClusterReader{
 			DynamicClient: dynamicClient,
 			Mapper:        mapper,
 		},
