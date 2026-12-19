@@ -8,7 +8,7 @@ import (
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/labels"
-	"sigs.k8s.io/controller-runtime/pkg/client"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 type ClusterReader struct {
@@ -23,7 +23,7 @@ type ClusterReader struct {
 	SyncErr error
 }
 
-func (f *ClusterReader) Get(_ context.Context, _ client.ObjectKey, u *unstructured.Unstructured) error {
+func (f *ClusterReader) Get(_ context.Context, _ types.NamespacedName, u *unstructured.Unstructured) error {
 	if f.GetResource != nil {
 		u.Object = f.GetResource.Object
 	}
@@ -47,7 +47,7 @@ func NewNoopClusterReader() *NoopClusterReader {
 
 type NoopClusterReader struct{}
 
-func (n *NoopClusterReader) Get(_ context.Context, _ client.ObjectKey, _ *unstructured.Unstructured) error {
+func (n *NoopClusterReader) Get(_ context.Context, _ types.NamespacedName, _ *unstructured.Unstructured) error {
 	return nil
 }
 

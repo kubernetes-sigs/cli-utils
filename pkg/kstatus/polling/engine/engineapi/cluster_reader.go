@@ -1,14 +1,18 @@
 // Copyright 2020 The Kubernetes Authors.
 // SPDX-License-Identifier: Apache-2.0
 
-package engine
+// Package engineapi holds the interfaces that connect status readers to the
+// cluster. They are separate from the engine package, so that their users,
+// such as the watcher, do not depend on the polling engine and on
+// sigs.k8s.io/controller-runtime.
+package engineapi
 
 import (
 	"context"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/labels"
-	"sigs.k8s.io/controller-runtime/pkg/client"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // ClusterReader is the interface provided to the statusReaders to talk to the cluster. Implementations
@@ -18,7 +22,7 @@ import (
 type ClusterReader interface {
 	// Get looks up the resource identifier by the key and the GVK in the provided obj reference. If something
 	// goes wrong or the resource doesn't exist, an error is returned.
-	Get(ctx context.Context, key client.ObjectKey, obj *unstructured.Unstructured) error
+	Get(ctx context.Context, key types.NamespacedName, obj *unstructured.Unstructured) error
 	// ListNamespaceScoped looks up the resources of the GVK given in the list and matches the namespace and
 	// selector provided.
 	ListNamespaceScoped(ctx context.Context, list *unstructured.UnstructuredList,

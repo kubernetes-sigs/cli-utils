@@ -1,7 +1,8 @@
 // Copyright 2022 The Kubernetes Authors.
 // SPDX-License-Identifier: Apache-2.0
 
-package clusterreader
+// Package dynamicreader holds a ClusterReader built on the client-go dynamic client.
+package dynamicreader
 
 import (
 	"context"
@@ -11,8 +12,9 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/dynamic"
-	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/cli-utils/pkg/kstatus/polling/engine/engineapi"
 )
 
 // DynamicClusterReader is an implementation of the ClusterReader that delegates
@@ -22,7 +24,9 @@ type DynamicClusterReader struct {
 	Mapper        meta.RESTMapper
 }
 
-func (n *DynamicClusterReader) Get(ctx context.Context, key client.ObjectKey, obj *unstructured.Unstructured) error {
+var _ engineapi.ClusterReader = &DynamicClusterReader{}
+
+func (n *DynamicClusterReader) Get(ctx context.Context, key types.NamespacedName, obj *unstructured.Unstructured) error {
 	mapping, err := n.Mapper.RESTMapping(obj.GroupVersionKind().GroupKind())
 	if err != nil {
 		return fmt.Errorf("failed to map object: %w", err)
