@@ -6,6 +6,7 @@ package jsonpath
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 
 	"github.com/spyzhov/ajson"
 	// Using go.yaml.in/yaml/v3 instead of sigs.k8s.io/yaml on purpose.
@@ -93,6 +94,10 @@ func Set(obj map[string]any, expression string, value any) (int, error) {
 		return 0, nil
 	}
 
+	if obj == nil {
+		return 0, fmt.Errorf("cannot update a nil destination map")
+	}
+
 	// set value of all matching nodes
 	for _, node := range nodes {
 		switch typedValue := value.(type) {
@@ -138,12 +143,15 @@ func Set(obj map[string]any, expression string, value any) (int, error) {
 
 	klog.V(7).Infof("jsonpath.Set output as json:\n%s", jsonBytes)
 
-	// parse json back into the input map
-	err = yaml.Unmarshal(jsonBytes, &obj)
+	// Decoding into the original map would retain keys removed by a root replacement.
+	var updated map[string]any
+	err = yaml.Unmarshal(jsonBytes, &updated)
 	if err != nil {
 		return 0, fmt.Errorf("failed to unmarshal jsonpath result: %w", err)
 	}
 
+	clear(obj)
+	maps.Copy(obj, updated)
 	return len(nodes), nil
 }
 

@@ -161,6 +161,15 @@ func TestGet(t *testing.T) {
 	}
 }
 
+func TestSetReplacesRootObject(t *testing.T) {
+	obj := map[string]any{"old": "remove", "keep": "before"}
+	replacement := map[string]any{"keep": "after", "new": "added"}
+	found, err := Set(obj, "$", replacement)
+	require.NoError(t, err)
+	require.Equal(t, 1, found)
+	require.Equal(t, replacement, obj)
+}
+
 func TestSet(t *testing.T) {
 	testCases := map[string]struct {
 		obj   *unstructured.Unstructured
@@ -253,4 +262,10 @@ func toYaml(t *testing.T, in any) string {
 	yamlBytes, err := yaml.Marshal(in)
 	require.NoError(t, err)
 	return string(yamlBytes)
+}
+
+func TestSetCannotReplaceNilMap(t *testing.T) {
+	found, err := Set(nil, "$", map[string]any{"name": "new"})
+	require.Error(t, err)
+	require.Zero(t, found)
 }
